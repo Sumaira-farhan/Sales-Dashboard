@@ -1,80 +1,54 @@
-st.title("Sales Analytics Dashboard")
-st.write("Interactive Business Data Analysis")
+import streamlit as st
+import pandas as pd
+import plotly.express as px
 
+# Page Configuration
+st.set_page_config(
+    page_title="Sales Analytics Dashboard",
+    page_icon="📊",
+    layout="wide"
+)
+
+# Dashboard Title
+st.title("Sales Analytics Dashboard")
+st.subheader("Interactive Sales Performance Analysis")
+
+# Welcome Message
+st.write("Welcome to the Sales Analytics Dashboard!")
+
+# Upload CSV File
 uploaded_file = st.file_uploader(
-    "Upload Sales Dataset",
+    "Upload your Sales Dataset",
     type=["csv"]
 )
 
 if uploaded_file is not None:
     df = pd.read_csv(uploaded_file)
 
-    required = {"Product", "Region", "Sales"}
-    if not required.issubset(df.columns):
-        st.error("CSV must contain Product, Region and Sales columns.")
-    else:
-        df["Sales"] = pd.to_numeric(df["Sales"], errors="coerce")
-        df = df.dropna(subset=["Sales"])
+    st.success("Dataset uploaded successfully!")
 
-        st.subheader("Dataset Overview")
-        st.dataframe(df, use_container_width=True)
+    st.subheader("Dataset Preview")
+    st.dataframe(df.head())
 
-        st.sidebar.header("Filters")
-        products = st.sidebar.multiselect(
-            "Select Products",
-            sorted(df["Product"].dropna().unique()),
-            default=sorted(df["Product"].dropna().unique())
-        )
-        regions = st.sidebar.multiselect(
-            "Select Regions",
-            sorted(df["Region"].dropna().unique()),
-            default=sorted(df["Region"].dropna().unique())
+    st.subheader("Dataset Summary")
+    st.write(df.describe())
+
+    # Select numerical columns
+    numeric_columns = df.select_dtypes(include="number").columns
+
+    if len(numeric_columns) > 0:
+        selected_column = st.selectbox(
+            "Select a column for visualization",
+            numeric_columns
         )
 
-        filtered_df = df[
-            df["Product"].isin(products) &
-            df["Region"].isin(regions)
-        ]
-
-        st.subheader("Business Performance")
-        col1, col2, col3 = st.columns(3)
-        total_sales = filtered_df["Sales"].sum()
-        average_sales = (
-            filtered_df["Sales"].mean()
-            if not filtered_df.empty else 0
+        fig = px.histogram(
+            df,
+            x=selected_column,
+            title=f"Distribution of {selected_column}"
         )
-        col1.metric("Total Sales", f"{total_sales:,.0f}")
-        col2.metric("Average Sales", f"{average_sales:,.0f}")
-        col3.metric("Total Records", len(filtered_df))
 
-        if not filtered_df.empty:
-            product_sales = (
-                filtered_df.groupby("Product", as_index=False)["Sales"]
-                .sum()
-            )
-            fig = px.bar(
-                product_sales,
-                x="Product",
-                y="Sales",
-                title="Sales by Product"
-            )
-            st.plotly_chart(fig, use_container_width=True)
+        st.plotly_chart(fig, use_container_width=True)
 
-            region_sales = (
-                filtered_df.groupby("Region", as_index=False)["Sales"]
-                .sum()
-            )
-            fig2 = px.pie(
-                region_sales,
-                names="Region",
-                values="Sales",
-                title="Sales Distribution by Region"
-            )
-            st.plotly_chart(fig2, use_container_width=True)
-
-            st.subheader("Filtered Sales Records")
-            st.dataframe(filtered_df, use_container_width=True)
-        else:
-            st.warning("No records match the selected filters.")
 else:
-    st.info("Please upload a CSV file to begin.")
+    st.info("Please upload a CSV file to get started.")
