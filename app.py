@@ -1,8 +1,3 @@
-st.set_page_config(
-    page_title="Sales Analytics Dashboard",
-    layout="wide"
-)
-
 st.title("Sales Analytics Dashboard")
 st.write("Interactive Business Data Analysis")
 
